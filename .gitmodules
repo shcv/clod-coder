@@ -1,0 +1,3 @@
+[submodule "cool-retro-term"]
+	path = cool-retro-term
+	url = https://github.com/Swordfish90/cool-retro-term.git

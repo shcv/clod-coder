@@ -1,0 +1,169 @@
+#+TITLE: claude-coder
+#+DESCRIPTION: A hacking minigame for Claude Code
+
+* Overview
+
+claude-coder is a hackertyper-style TUI game that hooks into [[https://claude.ai/claude-code][Claude Code]].
+When Claude uses tools (Bash, Write, Edit), the tool content appears in the game
+as text you have to "type out" before Claude can continue.
+
+Designed to run in [[https://github.com/Swordfish90/cool-retro-term][cool-retro-term]] for maximum aesthetic.
+
+* How It Works
+
+1. The game listens on a Unix socket (~$XDG_RUNTIME_DIR/claude-coder.sock~)
+2. A Claude Code hook script intercepts tool calls and sends them to the socket
+3. The game presents the tool content as a typing challenge
+4. The hook blocks until you complete the task, then Claude continues
+
+If the game isn't running, hooks pass through silently --- Claude works normally.
+
+* Game Modes
+
+- *leet* (default) --- hackertyper style, any key advances N characters
+- *predictive* --- you must type the exact next character, with a preview window ahead
+- *blanks* --- some characters are hidden and must be typed correctly; visible ones auto-advance
+
+* Building
+
+#+begin_src sh
+# Game only
+go build -o claude-coder ./cmd/claude-coder/
+
+# Or use the build script (also builds cool-retro-term)
+./build.sh              # build everything
+./build.sh --game-only  # just the game
+#+end_src
+
+** Dependencies
+
+- Go 1.21+
+- =socat= (for the hook script)
+- =jq= (for the hook script)
+- Qt5 dev packages (only if building cool-retro-term)
+
+* Setup
+
+On first launch, claude-coder shows an onboarding screen that checks prerequisites
+and can install the Claude Code hook automatically.
+
+Or install manually:
+
+#+begin_src sh
+./hooks/install.sh
+#+end_src
+
+This adds a =PreToolUse= hook to =~/.claude/settings.json= that intercepts
+Bash, Write, and Edit tool calls.
+
+* Usage
+
+#+begin_src sh
+# Start the game
+./claude-coder
+
+# With options
+./claude-coder -mode predictive -speed 1l -keys vim -music
+#+end_src
+
+In another terminal, run Claude Code as normal. Tool calls will appear in the game.
+
+** CLI Flags
+
+| Flag          | Default | Description                         |
+|---------------+---------+-------------------------------------|
+| =-mode=       | leet    | Game mode: leet, predictive, blanks |
+| =-speed=      | 3c      | Speed: Nc (chars), Nw (words), Nl (lines) |
+| =-blanks=     | 30      | Blank percentage for blanks mode    |
+| =-timer=      | 0       | Seconds per task (0=off)            |
+| =-keys=       | cua     | Keybinding scheme: cua, vim, emacs  |
+| =-no-effects= | false   | Disable visual effects              |
+| =-no-sound=   | false   | Disable sound                       |
+| =-music=      | false   | Start background music              |
+| =-music-dir=  | music   | Directory containing music files    |
+| =-socket=     | (auto)  | Unix socket path                    |
+
+** In-Game
+
+- Press =/= to enter command mode
+- Press =F2= to open the config view (also =/config=)
+- Press =F1= to pause
+
+** Slash Commands
+
+| Command          | Description              |
+|------------------+--------------------------|
+| =/mode <name>=   | Switch game mode         |
+| =/timer <secs>=  | Set task timer           |
+| =/effects=       | Toggle visual effects    |
+| =/music=         | Toggle background music  |
+| =/skip=          | Skip current task        |
+| =/stats=         | Toggle stats display     |
+| =/config=        | Open config view         |
+| =/quit=          | Quit                     |
+
+* Keybindings
+
+Three preset schemes are available via =-keys= flag or the config view:
+
+** CUA (default)
+
+Standard keybindings. Arrow keys for navigation, Esc to cancel, Enter to confirm.
+
+** Vim
+
+| Action    | Keys           |
+|-----------+----------------|
+| Navigate  | h/j/k/l, arrows |
+| Command   | / or :         |
+| Cancel    | Esc, Ctrl+[    |
+| Quit      | Ctrl+C, Ctrl+Q |
+
+** Emacs
+
+| Action    | Keys              |
+|-----------+-------------------|
+| Navigate  | C-b/C-n/C-p/C-f, arrows |
+| Command   | M-x or /          |
+| Cancel    | C-g, Esc          |
+| Quit      | C-c, C-q          |
+
+** Custom Overrides
+
+Create =~/.config/claude-coder/keys.json= to override individual bindings
+on top of any preset:
+
+#+begin_src json
+{
+  "quit": ["ctrl+c", "ctrl+q", "ctrl+x ctrl+c"],
+  "up": ["k", "up", "ctrl+p"],
+  "open_command": ["/", ":", "alt+x"]
+}
+#+end_src
+
+Available actions: =quit=, =pause=, =open_config=, =open_command=,
+=up=, =down=, =left=, =right=, =confirm=, =cancel=.
+
+Key names match [[https://pkg.go.dev/github.com/charmbracelet/bubbletea#KeyMsg][bubbletea's KeyMsg.String()]] output.
+
+* Architecture
+
+#+begin_src
+Claude Code ──hook──> Unix Socket Server ──> Task Queue ──> Game UI
+                          (socat)              (FIFO)      (bubbletea)
+                            │                                  │
+                            └──── blocks until ────────────────┘
+                                  task.Complete()
+#+end_src
+
+| Package           | Purpose                                |
+|-------------------+----------------------------------------|
+| =cmd/claude-coder= | Entry point                            |
+| =internal/game=    | Bubbletea model, views, key handling   |
+| =internal/modes=   | Typing mode implementations            |
+| =internal/effects= | Matrix rain, timer, audio, visualizer  |
+| =internal/keys=    | Keybinding presets and customization    |
+| =internal/config=  | CLI flags, setup detection, hook install |
+| =internal/server=  | Unix socket server                     |
+| =internal/queue=   | FIFO task queue                        |
+| =hooks/=           | Hook shell script and installer        |

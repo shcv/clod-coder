@@ -1,0 +1,24 @@
+# Binary (only at repo root)
+/claude-coder
+
+# Go
+*.exe
+*.test
+*.out
+
+# cool-retro-term build artifacts
+cool-retro-term/cool-retro-term
+cool-retro-term/Makefile
+cool-retro-term/*.o
+cool-retro-term/qml/
+
+# Editor
+*~
+*.swp
+*.swo
+\#*\#
+.dir-locals.el
+
+# OS
+.DS_Store
+Thumbs.db
