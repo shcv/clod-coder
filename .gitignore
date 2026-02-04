@@ -1,5 +1,6 @@
 # Binary (only at repo root)
 /clod-coder
+/clod-coder-hook
 
 # Go
 *.exe
