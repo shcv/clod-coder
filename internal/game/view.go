@@ -77,6 +77,9 @@ func (m Model) View() string {
 	}
 
 	if m.configView {
+		if m.audioView {
+			return m.viewAudioView()
+		}
 		return m.viewConfigView()
 	}
 
@@ -90,33 +93,29 @@ func (m Model) View() string {
 		sections = append(sections, m.timer.View(m.width))
 	}
 
-	// Main content area
-	mainHeight := m.height - len(sections) - 2 // reserve for command line + borders
-	if m.commandMode {
-		mainHeight--
+	// Reserve lines for chrome below main content
+	chromeLinesBelow := 0
+	if m.statusMsg != "" && time.Now().Before(m.statusExpiry) {
+		chromeLinesBelow++
 	}
-	if mainHeight < 1 {
-		mainHeight = 1
+	if m.commandMode {
+		chromeLinesBelow++
+	}
+	// Single-line viz bar only during active tasks (idle uses multi-line in viewIdle)
+	vizBar := m.audio.IsPlaying() && !m.cfg.NoEffects && m.current != nil
+	if vizBar {
+		chromeLinesBelow++
 	}
 
-	// Audio visualizer at bottom of main area
-	vizHeight := 0
-	if m.audio.IsPlaying() && !m.cfg.NoEffects {
-		vizHeight = 4
-		mainHeight -= vizHeight
-		if mainHeight < 1 {
-			mainHeight = 1
-		}
+	mainHeight := m.height - len(sections) - chromeLinesBelow
+	if mainHeight < 1 {
+		mainHeight = 1
 	}
 
 	if m.current != nil {
 		sections = append(sections, m.viewTask(mainHeight))
 	} else {
 		sections = append(sections, m.viewIdle(mainHeight))
-	}
-
-	if vizHeight > 0 {
-		sections = append(sections, m.visualizer.View(m.width, vizHeight))
 	}
 
 	// Status message (temporary)
@@ -127,6 +126,11 @@ func (m Model) View() string {
 	// Command input
 	if m.commandMode {
 		sections = append(sections, commandStyle.Width(m.width).Render("/"+m.commandInput.View()))
+	}
+
+	// Single-line visualizer bar at the very bottom (active task only)
+	if vizBar {
+		sections = append(sections, m.visualizer.ViewLine(m.width))
 	}
 
 	return strings.Join(sections, "\n")
@@ -305,6 +309,14 @@ func (m Model) renderBlanks(b *strings.Builder, bufRunes []rune, bufLen int, mod
 
 func (m Model) viewIdle(height int) string {
 	if !m.cfg.NoEffects {
+		if m.audio.IsPlaying() && height > 6 {
+			// Split: matrix rain on top, multi-line visualizer on bottom
+			vizHeight := 5
+			rainHeight := height - vizHeight
+			rain := m.matrixRain.View(m.width, rainHeight)
+			viz := m.visualizer.View(m.width, vizHeight)
+			return rain + "\n" + viz
+		}
 		return m.matrixRain.View(m.width, height)
 	}
 

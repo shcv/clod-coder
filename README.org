@@ -1,6 +1,8 @@
 #+TITLE: clod-coder
 #+DESCRIPTION: A hacking minigame for Claude Code
 
+[[file:doc/screenshot.png]]
+
 * Overview
 
 clod-coder is a hackertyper-style TUI game that hooks into [[https://claude.ai/claude-code][Claude Code]].
@@ -11,8 +13,8 @@ Designed to run in [[https://github.com/Swordfish90/cool-retro-term][cool-retro-
 
 * How It Works
 
-1. The game listens on a Unix socket (~$XDG_RUNTIME_DIR/clod-coder.sock~)
-2. A Claude Code hook script intercepts tool calls and sends them to the socket
+1. The game listens on a Unix socket (~$XDG_RUNTIME_DIR/clod-coder.sock~) and TCP (~127.0.0.1:31337~)
+2. The =clod-coder-hook= binary intercepts Claude Code tool calls and sends them to the game
 3. The game presents the tool content as a typing challenge
 4. The hook blocks until you complete the task, then Claude continues
 
@@ -27,19 +29,21 @@ If the game isn't running, hooks pass through silently --- Claude works normally
 * Building
 
 #+begin_src sh
-# Game only
-go build -o clod-coder ./cmd/clod-coder/
+# Game + hook binary
+make game
 
-# Or use the build script (also builds cool-retro-term)
-./build.sh              # build everything
-./build.sh --game-only  # just the game
+# Or build everything (including cool-retro-term)
+make
+
+# Install to ~/.local/bin
+make install PREFIX=~/.local
 #+end_src
 
 ** Dependencies
 
 - Go 1.21+
-- =socat= (for the hook script)
-- =jq= (for the hook script)
+- =mpv= (recommended, for music playback and audio-reactive visualizer)
+- =ffplay= (fallback audio player, no visualizer reactivity)
 - Qt5 dev packages (only if building cool-retro-term)
 
 * Setup
@@ -47,14 +51,9 @@ go build -o clod-coder ./cmd/clod-coder/
 On first launch, clod-coder shows an onboarding screen that checks prerequisites
 and can install the Claude Code hook automatically.
 
-Or install manually:
-
-#+begin_src sh
-./hooks/install.sh
-#+end_src
-
-This adds a =PreToolUse= hook to =~/.claude/settings.json= that intercepts
-Bash, Write, and Edit tool calls.
+Or install the hook manually by adding a =PreToolUse= hook to
+=~/.claude/settings.json= that runs =clod-coder-hook=. The hook binary
+intercepts Bash, Write, and Edit tool calls.
 
 * Usage
 
@@ -100,6 +99,8 @@ In another terminal, run Claude Code as normal. Tool calls will appear in the ga
 | =/skip=          | Skip current task        |
 | =/stats=         | Toggle stats display     |
 | =/config=        | Open config view         |
+| =/filter=        | Manage task filters      |
+| =/help=          | Show available commands  |
 | =/quit=          | Quit                     |
 
 * Keybindings
@@ -146,24 +147,38 @@ Available actions: =quit=, =pause=, =open_config=, =open_command=,
 
 Key names match [[https://pkg.go.dev/github.com/charmbracelet/bubbletea#KeyMsg][bubbletea's KeyMsg.String()]] output.
 
+* Audio Visualizer
+
+When music is playing, an audio-reactive visualizer displays at the bottom of
+the screen. During active tasks it renders as a single-line bar so it doesn't
+compete with text. On the idle screen it expands to a multi-line display
+alongside the matrix rain.
+
+With mpv, the visualizer reads real audio levels via mpv's JSON IPC protocol
+(using the =lavfi astats= filter). RMS and peak levels drive the bar heights
+with a bell-curve spectral distribution across the bars.
+
+If mpv IPC is unavailable (e.g. using ffplay), the visualizer falls back to
+simulated random animation.
+
 * Architecture
 
 #+begin_src
-Claude Code ──hook──> Unix Socket Server ──> Task Queue ──> Game UI
-                          (socat)              (FIFO)      (bubbletea)
+Claude Code ──hook──> Unix Socket / TCP ──> Task Queue ──> Game UI
+                      (clod-coder-hook)       (FIFO)      (bubbletea)
                             │                                  │
                             └──── blocks until ────────────────┘
                                   task.Complete()
 #+end_src
 
-| Package           | Purpose                                |
-|-------------------+----------------------------------------|
-| =cmd/clod-coder= | Entry point                            |
-| =internal/game=    | Bubbletea model, views, key handling   |
-| =internal/modes=   | Typing mode implementations            |
-| =internal/effects= | Matrix rain, timer, audio, visualizer  |
-| =internal/keys=    | Keybinding presets and customization    |
-| =internal/config=  | CLI flags, setup detection, hook install |
-| =internal/server=  | Unix socket server                     |
-| =internal/queue=   | FIFO task queue                        |
-| =hooks/=           | Hook shell script and installer        |
+| Package                | Purpose                                |
+|------------------------+----------------------------------------|
+| =cmd/clod-coder=       | Entry point                            |
+| =cmd/clod-coder-hook=  | Go hook binary (connects via socket/TCP) |
+| =internal/game=        | Bubbletea model, views, key handling   |
+| =internal/modes=       | Typing mode implementations            |
+| =internal/effects=     | Matrix rain, timer, audio, visualizer  |
+| =internal/keys=        | Keybinding presets and customization    |
+| =internal/config=      | CLI flags, setup detection, hook install |
+| =internal/server=      | Unix socket + TCP server               |
+| =internal/queue=       | FIFO task queue                        |

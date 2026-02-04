@@ -29,9 +29,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			m.setupStatus.HookInstalled = true
 			m.onboardingMsg = "Hook installed!"
-			if m.setupStatus.AllGood() {
-				m.onboardingMsg = "All good! Press [s] to continue"
-			}
 		}
 		return m, nil
 
@@ -40,6 +37,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateOnboarding(msg)
 		}
 		if m.configView {
+			if m.audioView {
+				return m.updateAudioView(msg)
+			}
 			return m.updateConfigView(msg)
 		}
 		return m.handleKey(msg)
@@ -48,6 +48,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.current == nil {
 			return m.dequeueNext()
 		}
+
+	case SwitchProfileMsg:
+		// Clean up before re-launching with new profile
+		if m.current != nil {
+			m.current.Complete()
+			m.current = nil
+		}
+		m.audio.Stop()
+		if m.RelaunchFn != nil {
+			m.RelaunchFn(msg.Profile, m.Cfg())
+		}
+		return m, tea.Quit
 
 	case TaskCompletedMsg:
 		if m.current != nil {
@@ -61,7 +73,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case AnimTickMsg:
 		if !m.paused {
 			m.matrixRain.Tick()
-			m.visualizer.Tick(m.audio.IsPlaying())
+			rms, peak := m.audio.Levels()
+			m.visualizer.Tick(m.audio.IsPlaying(), rms, peak)
 		}
 		cmds = append(cmds, animTick())
 
