@@ -14,7 +14,7 @@ Designed to run in [[https://github.com/Swordfish90/cool-retro-term][cool-retro-
 * How It Works
 
 1. The game listens on a Unix socket (~$XDG_RUNTIME_DIR/clod-coder.sock~) and TCP (~127.0.0.1:31337~)
-2. The =clod-coder-hook= binary intercepts Claude Code tool calls and sends them to the game
+2. The =clod-coder hook= subcommand intercepts Claude Code tool calls and sends them to the game
 3. The game presents the tool content as a typing challenge
 4. The hook blocks until you complete the task, then Claude continues
 
@@ -29,7 +29,7 @@ If the game isn't running, hooks pass through silently --- Claude works normally
 * Building
 
 #+begin_src sh
-# Game + hook binary
+# Build the game binary
 make game
 
 # Or build everything (including cool-retro-term)
@@ -52,8 +52,12 @@ On first launch, clod-coder shows an onboarding screen that checks prerequisites
 and can install the Claude Code hook automatically.
 
 Or install the hook manually by adding a =PreToolUse= hook to
-=~/.claude/settings.json= that runs =clod-coder-hook=. The hook binary
-intercepts Bash, Write, and Edit tool calls.
+=~/.claude/settings.json= that runs =clod-coder hook=. The hook is a
+subcommand of the main binary and intercepts Bash, Write, and Edit tool calls.
+
+Settings (mode, keys, volume, music, CRT profile, etc.) are persisted to
+=~/.config/clod-coder/config.json= and restored on next launch. CLI flags
+override saved values.
 
 * Usage
 
@@ -80,6 +84,9 @@ In another terminal, run Claude Code as normal. Tool calls will appear in the ga
 | =-no-sound=   | false   | Disable sound                       |
 | =-music=      | false   | Start background music              |
 | =-music-dir=  | music   | Directory containing music files    |
+| =-volume=     | 80      | Music volume (0-100)                |
+| =-audio-device= | (auto) | Audio output device                |
+| =-profile=    | Monochrome Green | cool-retro-term profile    |
 | =-socket=     | (auto)  | Unix socket path                    |
 
 ** In-Game
@@ -165,7 +172,7 @@ simulated random animation.
 
 #+begin_src
 Claude Code ──hook──> Unix Socket / TCP ──> Task Queue ──> Game UI
-                      (clod-coder-hook)       (FIFO)      (bubbletea)
+                      (clod-coder hook)       (FIFO)      (bubbletea)
                             │                                  │
                             └──── blocks until ────────────────┘
                                   task.Complete()
@@ -173,12 +180,13 @@ Claude Code ──hook──> Unix Socket / TCP ──> Task Queue ──> Game 
 
 | Package                | Purpose                                |
 |------------------------+----------------------------------------|
-| =cmd/clod-coder=       | Entry point                            |
-| =cmd/clod-coder-hook=  | Go hook binary (connects via socket/TCP) |
+| =cmd/clod-coder=       | Entry point (multicall: game + hook)   |
+| =internal/hook=        | Hook logic (=clod-coder hook= subcommand) |
 | =internal/game=        | Bubbletea model, views, key handling   |
 | =internal/modes=       | Typing mode implementations            |
 | =internal/effects=     | Matrix rain, timer, audio, visualizer  |
 | =internal/keys=        | Keybinding presets and customization    |
-| =internal/config=      | CLI flags, setup detection, hook install |
+| =internal/config=      | CLI flags, config persistence, setup   |
 | =internal/server=      | Unix socket + TCP server               |
 | =internal/queue=       | FIFO task queue                        |
+| =music/=               | Bundled music tracks (embed with =-tags bundle=) |
