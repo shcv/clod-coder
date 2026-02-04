@@ -228,19 +228,41 @@ func (m Model) viewTask(height int) string {
 }
 
 func (m Model) renderLeet(b *strings.Builder, bufRunes []rune, bufLen int) {
+	col := 0
 	for i, r := range bufRunes {
+		if i > m.cursor {
+			break
+		}
+		if r == '\n' {
+			b.WriteRune('\n')
+			col = 0
+			continue
+		}
+		if m.width > 0 && col >= m.width {
+			b.WriteRune('\n')
+			col = 0
+		}
 		if i < m.cursor {
 			b.WriteString(typedStyle.Render(string(r)))
-		} else if i == m.cursor {
-			b.WriteString(cursorStyle.Render(string(r)))
 		} else {
-			b.WriteString(hiddenStyle.Render(string(r)))
+			b.WriteString(cursorStyle.Render(string(r)))
 		}
+		col++
 	}
 }
 
 func (m Model) renderPredictive(b *strings.Builder, bufRunes []rune, bufLen int, previewEnd int) {
+	col := 0
 	for i, r := range bufRunes {
+		if r == '\n' {
+			b.WriteRune('\n')
+			col = 0
+			continue
+		}
+		if m.width > 0 && col >= m.width {
+			b.WriteRune('\n')
+			col = 0
+		}
 		if i < m.cursor {
 			b.WriteString(typedStyle.Render(string(r)))
 		} else if i == m.cursor {
@@ -250,13 +272,23 @@ func (m Model) renderPredictive(b *strings.Builder, bufRunes []rune, bufLen int,
 		} else {
 			b.WriteString(hiddenStyle.Render(string(r)))
 		}
+		col++
 	}
 }
 
 func (m Model) renderBlanks(b *strings.Builder, bufRunes []rune, bufLen int, mode *modes.Blanks) {
+	col := 0
 	for i, r := range bufRunes {
+		if r == '\n' {
+			b.WriteRune('\n')
+			col = 0
+			continue
+		}
+		if m.width > 0 && col >= m.width {
+			b.WriteRune('\n')
+			col = 0
+		}
 		if i < m.cursor {
-			// Already typed/passed
 			b.WriteString(typedStyle.Render(string(r)))
 		} else if mode.IsBlank(i) {
 			if i == m.cursor {
@@ -265,9 +297,9 @@ func (m Model) renderBlanks(b *strings.Builder, bufRunes []rune, bufLen int, mod
 				b.WriteString(blankStyle.Render("_"))
 			}
 		} else {
-			// Non-blank: show the character
 			b.WriteString(previewStyle.Render(string(r)))
 		}
+		col++
 	}
 }
 
@@ -304,9 +336,17 @@ func (m Model) viewIdle(height int) string {
 func (m Model) findCursorLine() int {
 	runes := []rune(m.buffer)
 	line := 0
+	col := 0
 	for i := 0; i < m.cursor && i < len(runes); i++ {
 		if runes[i] == '\n' {
 			line++
+			col = 0
+		} else {
+			if m.width > 0 && col >= m.width {
+				line++
+				col = 0
+			}
+			col++
 		}
 	}
 	return line

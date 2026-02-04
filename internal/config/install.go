@@ -63,7 +63,7 @@ func InstallHook(hookBinaryPath string) error {
 				continue
 			}
 			cmd, _ := hMap["command"].(string)
-			if containsStr(cmd, "clod-coder") {
+			if containsStr(cmd, "clod-coder") || containsStr(cmd, "claude-coder") {
 				isCCHook = true
 				break
 			}
@@ -150,7 +150,7 @@ func UninstallHook() error {
 				continue
 			}
 			cmd, _ := hMap["command"].(string)
-			if containsStr(cmd, "clod-coder") {
+			if containsStr(cmd, "clod-coder") || containsStr(cmd, "claude-coder") {
 				isCCHook = true
 				break
 			}

@@ -103,7 +103,7 @@ func checkSettingsFile(path string) bool {
 				continue
 			}
 			cmd, ok := hMap["command"].(string)
-			if ok && strings.Contains(cmd, "clod-coder") {
+			if ok && (strings.Contains(cmd, "clod-coder") || strings.Contains(cmd, "claude-coder")) {
 				return true
 			}
 		}

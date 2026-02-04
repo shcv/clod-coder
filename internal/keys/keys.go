@@ -13,6 +13,7 @@ type Action string
 const (
 	Quit        Action = "quit"
 	Pause       Action = "pause"
+	Skip        Action = "skip"
 	OpenConfig  Action = "open_config"
 	OpenCommand Action = "open_command"
 	Up          Action = "up"
@@ -25,7 +26,7 @@ const (
 
 // AllActions lists every bindable action for documentation/serialization.
 var AllActions = []Action{
-	Quit, Pause, OpenConfig, OpenCommand,
+	Quit, Pause, Skip, OpenConfig, OpenCommand,
 	Up, Down, Left, Right,
 	Confirm, Cancel,
 }
@@ -71,6 +72,7 @@ func CUA() KeyMap {
 	return KeyMap{
 		Quit:        {"ctrl+c", "ctrl+q"},
 		Pause:       {"f1"},
+		Skip:        {"ctrl+s"},
 		OpenConfig:  {"f2"},
 		OpenCommand: {"/"},
 		Up:          {"up"},
@@ -87,6 +89,7 @@ func Vim() KeyMap {
 	return KeyMap{
 		Quit:        {"ctrl+c", "ctrl+q"},
 		Pause:       {"f1"},
+		Skip:        {"ctrl+s"},
 		OpenConfig:  {"f2"},
 		OpenCommand: {"/", ":"},
 		Up:          {"k", "up"},
@@ -103,6 +106,7 @@ func Emacs() KeyMap {
 	return KeyMap{
 		Quit:        {"ctrl+c", "ctrl+q"},
 		Pause:       {"f1"},
+		Skip:        {"ctrl+s"},
 		OpenConfig:  {"f2"},
 		OpenCommand: {"alt+x", "/"},
 		Up:          {"ctrl+p", "up"},

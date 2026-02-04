@@ -11,6 +11,7 @@ import (
 	"github.com/shcv/clod-coder/internal/effects"
 	"github.com/shcv/clod-coder/internal/keys"
 	"github.com/shcv/clod-coder/internal/modes"
+	"github.com/shcv/clod-coder/internal/queue"
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -129,6 +130,12 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleCommandInput(msg)
 	}
 
+	// Skip current task
+	if km.Match(key, keys.Skip) && m.current != nil {
+		m.setStatus("Skipped task")
+		return m, func() tea.Msg { return TaskCompletedMsg{} }
+	}
+
 	// Game typing - only when there's an active task
 	if m.current != nil {
 		return m.handleTyping(msg)
@@ -184,14 +191,51 @@ func (m Model) handleTyping(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) dequeueNext() (tea.Model, tea.Cmd) {
-	task := m.queue.Pop()
-	if task == nil {
-		return m, nil
+func (m Model) shouldFilter(task *queue.Task) bool {
+	// Check tool filter
+	if intercept, ok := m.filterTools[task.Tool]; ok && !intercept {
+		return true
 	}
 
-	m.current = task
-	m.buffer, m.cursor = m.mode.Init(task.Content)
+	// Check length
+	contentLen := utf8.RuneCountInString(task.Content)
+	if m.filterMinLen > 0 && contentLen < m.filterMinLen {
+		return true
+	}
+	if m.filterMaxLen > 0 && contentLen > m.filterMaxLen {
+		return true
+	}
+
+	// Check path filters
+	if fp, ok := task.Metadata["file_path"]; ok && fp != "" {
+		for _, pat := range m.filterSkipPath {
+			if strings.Contains(fp, pat) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func (m Model) dequeueNext() (tea.Model, tea.Cmd) {
+	for {
+		task := m.queue.Pop()
+		if task == nil {
+			return m, nil
+		}
+
+		if m.shouldFilter(task) {
+			task.Complete()
+			m.tasksTotal++
+			continue
+		}
+
+		m.current = task
+		break
+	}
+
+	m.buffer, m.cursor = m.mode.Init(m.current.Content)
 	m.errors = 0
 	m.startTime = time.Now()
 
@@ -202,8 +246,8 @@ func (m Model) dequeueNext() (tea.Model, tea.Cmd) {
 		cmds = append(cmds, timerTick())
 	}
 
-	toolInfo := task.Tool
-	if fp, ok := task.Metadata["file_path"]; ok && fp != "" {
+	toolInfo := m.current.Tool
+	if fp, ok := m.current.Metadata["file_path"]; ok && fp != "" {
 		toolInfo += " -> " + fp
 	}
 	m.setStatus(fmt.Sprintf("New task: %s", toolInfo))
@@ -243,13 +287,14 @@ func (m *Model) executeCommand(input string) (Model, tea.Cmd) {
 		return *m, nil
 	case "music":
 		return m.cmdMusic(args)
+	case "filter":
+		return m.cmdFilter(parts[1:])
 	case "config":
 		m.configView = true
 		m.configCursor = 0
 		return *m, nil
 	case "help", "?":
-		m.statusMsg = "/mode [leet|predictive|blanks [pct]]  /timer [secs|off]  /effects [on|off]  " +
-			"/stats  /skip  /pause  /music [on|off]  /config  /help  /quit"
+		m.statusMsg = "/mode  /timer  /effects  /filter  /stats  /skip  /pause  /music  /config  /help  /quit"
 		m.statusExpiry = time.Now().Add(10 * time.Second)
 		return *m, nil
 	case "quit", "q":
@@ -365,6 +410,101 @@ func (m *Model) cmdMusic(args string) (Model, tea.Cmd) {
 			m.setStatus("Music stopped")
 		}
 	}
+	return *m, nil
+}
+
+func (m *Model) cmdFilter(args []string) (Model, tea.Cmd) {
+	if len(args) == 0 {
+		// Show current filters
+		var parts []string
+		for tool, on := range m.filterTools {
+			if on {
+				parts = append(parts, tool+":on")
+			} else {
+				parts = append(parts, tool+":off")
+			}
+		}
+		status := fmt.Sprintf("tools=%s min=%d max=%d", strings.Join(parts, ","), m.filterMinLen, m.filterMaxLen)
+		if len(m.filterSkipPath) > 0 {
+			status += fmt.Sprintf(" skip-paths=%s", strings.Join(m.filterSkipPath, ","))
+		}
+		m.setStatus(status)
+		return *m, nil
+	}
+
+	sub := strings.ToLower(args[0])
+	switch sub {
+	case "tool":
+		if len(args) < 3 {
+			m.setStatus("Usage: /filter tool <Bash|Write|Edit> <on|off>")
+			return *m, nil
+		}
+		tool := args[1] // preserve case (Bash, Write, Edit)
+		switch strings.ToLower(args[2]) {
+		case "on":
+			m.filterTools[tool] = true
+			m.setStatus(fmt.Sprintf("Filter: %s on", tool))
+		case "off":
+			m.filterTools[tool] = false
+			m.setStatus(fmt.Sprintf("Filter: %s off (auto-skip)", tool))
+		default:
+			m.setStatus("Usage: /filter tool <name> <on|off>")
+		}
+
+	case "min":
+		if len(args) < 2 {
+			m.setStatus(fmt.Sprintf("Min length: %d", m.filterMinLen))
+			return *m, nil
+		}
+		var n int
+		fmt.Sscanf(args[1], "%d", &n)
+		if n < 0 {
+			n = 0
+		}
+		m.filterMinLen = n
+		m.setStatus(fmt.Sprintf("Filter: min length = %d chars", n))
+
+	case "max":
+		if len(args) < 2 {
+			m.setStatus(fmt.Sprintf("Max length: %d (0=unlimited)", m.filterMaxLen))
+			return *m, nil
+		}
+		var n int
+		fmt.Sscanf(args[1], "%d", &n)
+		if n < 0 {
+			n = 0
+		}
+		m.filterMaxLen = n
+		if n == 0 {
+			m.setStatus("Filter: max length disabled")
+		} else {
+			m.setStatus(fmt.Sprintf("Filter: max length = %d chars", n))
+		}
+
+	case "path":
+		if len(args) < 2 {
+			if len(m.filterSkipPath) == 0 {
+				m.setStatus("No path filters set")
+			} else {
+				m.setStatus("Skip paths: " + strings.Join(m.filterSkipPath, ", "))
+			}
+			return *m, nil
+		}
+		pat := args[1]
+		m.filterSkipPath = append(m.filterSkipPath, pat)
+		m.setStatus(fmt.Sprintf("Filter: skip paths containing %q", pat))
+
+	case "clear":
+		m.filterMinLen = 0
+		m.filterMaxLen = 0
+		m.filterTools = map[string]bool{"Bash": true, "Write": true, "Edit": true}
+		m.filterSkipPath = nil
+		m.setStatus("Filters cleared")
+
+	default:
+		m.setStatus("Usage: /filter [tool|min|path|clear] ...")
+	}
+
 	return *m, nil
 }
 

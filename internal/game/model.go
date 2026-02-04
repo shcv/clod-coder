@@ -62,6 +62,12 @@ type Model struct {
 	// Keybindings
 	keyMap keys.KeyMap
 
+	// Filters
+	filterMinLen   int
+	filterMaxLen   int              // 0 = no max
+	filterTools    map[string]bool  // true = intercept, false = pass through
+	filterSkipPath []string         // path substrings to auto-skip
+
 	// Server
 	server  *server.Server
 	program *tea.Program
@@ -98,6 +104,7 @@ func New(cfg config.Config, q *queue.Queue, srv *server.Server, status config.Se
 		onboarding:   !status.AllGood(),
 		setupStatus:  status,
 		keyMap:       km,
+		filterTools:  map[string]bool{"Bash": true, "Write": true, "Edit": true},
 	}
 
 	if cfg.Timer > 0 {
