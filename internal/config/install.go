@@ -4,12 +4,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 )
 
 // InstallHook installs the claude-coder hook into ~/.claude/settings.json.
-// hookScriptPath is the absolute path to claude-coder-hook.sh.
-func InstallHook(hookScriptPath string) error {
+// hookBinaryPath is the absolute path to the claude-coder-hook binary.
+func InstallHook(hookBinaryPath string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return fmt.Errorf("cannot determine home directory: %w", err)
@@ -78,7 +79,7 @@ func InstallHook(hookScriptPath string) error {
 		"hooks": []interface{}{
 			map[string]interface{}{
 				"type":    "command",
-				"command": hookScriptPath,
+				"command": hookBinaryPath,
 				"timeout": 600,
 			},
 		},
@@ -170,27 +171,28 @@ func UninstallHook() error {
 	return os.WriteFile(settingsPath, append(out, '\n'), 0644)
 }
 
-// FindHookScript finds the claude-coder-hook.sh script path.
-// It checks relative to the running binary first, then cwd.
-func FindHookScript() string {
-	// Relative to binary
+// FindHookBinary finds the claude-coder-hook binary.
+// It checks next to the running binary, then in PATH.
+func FindHookBinary() string {
+	// Next to the main binary
 	if exe, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(exe), "hooks", "claude-coder-hook.sh")
-		if fileExists(p) {
-			return p
-		}
-		// Might be installed alongside binary
-		p = filepath.Join(filepath.Dir(exe), "claude-coder-hook.sh")
+		p := filepath.Join(filepath.Dir(exe), "claude-coder-hook")
 		if fileExists(p) {
 			return p
 		}
 	}
 
-	// Relative to cwd
+	// In PATH
+	if p, err := exec.LookPath("claude-coder-hook"); err == nil {
+		return p
+	}
+
+	// Next to cwd (dev builds)
 	if cwd, err := os.Getwd(); err == nil {
-		p := filepath.Join(cwd, "hooks", "claude-coder-hook.sh")
+		p := filepath.Join(cwd, "claude-coder-hook")
 		if fileExists(p) {
-			return p
+			abs, _ := filepath.Abs(p)
+			return abs
 		}
 	}
 

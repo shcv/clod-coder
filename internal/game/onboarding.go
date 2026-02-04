@@ -51,9 +51,9 @@ func (m Model) updateOnboarding(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	switch key {
 	case "i":
-		hookPath := config.FindHookScript()
+		hookPath := config.FindHookBinary()
 		if hookPath == "" {
-			m.onboardingMsg = "Hook script not found"
+			m.onboardingMsg = "Hook binary not found (claude-coder-hook)"
 			return m, nil
 		}
 		return m, func() tea.Msg {
@@ -80,8 +80,7 @@ func (m Model) viewOnboarding() string {
 		name string
 	}{
 		{m.setupStatus.SocketDirExists, "Socket directory exists"},
-		{m.setupStatus.SocatAvailable, "socat installed"},
-		{m.setupStatus.JqAvailable, "jq installed"},
+		{m.setupStatus.HookBinaryFound, "Hook binary found (claude-coder-hook)"},
 		{m.setupStatus.HookInstalled, "Claude Code hook installed"},
 	}
 

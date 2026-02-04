@@ -247,6 +247,11 @@ func (m *Model) executeCommand(input string) (Model, tea.Cmd) {
 		m.configView = true
 		m.configCursor = 0
 		return *m, nil
+	case "help", "?":
+		m.statusMsg = "/mode [leet|predictive|blanks [pct]]  /timer [secs|off]  /effects [on|off]  " +
+			"/stats  /skip  /pause  /music [on|off]  /config  /help  /quit"
+		m.statusExpiry = time.Now().Add(10 * time.Second)
+		return *m, nil
 	case "quit", "q":
 		if m.current != nil {
 			m.current.Complete()
@@ -254,7 +259,7 @@ func (m *Model) executeCommand(input string) (Model, tea.Cmd) {
 		m.audio.Stop()
 		return *m, tea.Quit
 	default:
-		m.setStatus(fmt.Sprintf("Unknown command: %s", cmd))
+		m.setStatus(fmt.Sprintf("Unknown command: %s (try /help)", cmd))
 	}
 	return *m, nil
 }

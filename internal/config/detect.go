@@ -3,22 +3,20 @@ package config
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 )
 
 // SetupStatus holds the result of checking prerequisites.
 type SetupStatus struct {
-	SocketDirExists bool
-	HookInstalled   bool
-	SocatAvailable  bool
-	JqAvailable     bool
+	SocketDirExists  bool
+	HookInstalled    bool
+	HookBinaryFound  bool
 }
 
 // AllGood returns true if all checks pass.
 func (s SetupStatus) AllGood() bool {
-	return s.SocketDirExists && s.HookInstalled && s.SocatAvailable && s.JqAvailable
+	return s.SocketDirExists && s.HookInstalled && s.HookBinaryFound
 }
 
 // DetectSetup checks all prerequisites for claude-coder.
@@ -31,13 +29,8 @@ func DetectSetup(socketPath string) SetupStatus {
 	// Check if hook is installed in any settings file
 	s.HookInstalled = hookInstalled()
 
-	// Check socat
-	_, err := exec.LookPath("socat")
-	s.SocatAvailable = err == nil
-
-	// Check jq
-	_, err = exec.LookPath("jq")
-	s.JqAvailable = err == nil
+	// Check for hook binary
+	s.HookBinaryFound = FindHookBinary() != ""
 
 	return s
 }

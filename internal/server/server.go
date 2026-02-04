@@ -10,7 +10,7 @@ import (
 	"github.com/shcv/claude-coder/internal/queue"
 )
 
-// incomingTask is the JSON structure sent by the hook script.
+// incomingTask is the JSON structure sent by the hook.
 type incomingTask struct {
 	Type     string            `json:"type"`
 	Tool     string            `json:"tool"`
@@ -18,49 +18,66 @@ type incomingTask struct {
 	Metadata map[string]string `json:"metadata,omitempty"`
 }
 
-// Server listens on a Unix socket for incoming tasks from the hook.
+// Server listens on a Unix socket and TCP for incoming tasks from the hook.
 type Server struct {
 	socketPath string
-	listener   net.Listener
+	addr       string
+	unixLn     net.Listener
+	tcpLn      net.Listener
 	queue      *queue.Queue
 	onTask     func() // callback when a task is enqueued
+	Addr       string // actual TCP listen address after Start()
 }
 
-// New creates a new socket server.
-func New(socketPath string, q *queue.Queue, onTask func()) *Server {
+// New creates a new server.
+func New(socketPath, addr string, q *queue.Queue, onTask func()) *Server {
 	return &Server{
 		socketPath: socketPath,
+		addr:       addr,
 		queue:      q,
 		onTask:     onTask,
 	}
 }
 
-// Start begins listening on the socket. Call in a goroutine.
+// Start begins listening on both Unix socket and TCP. Call in a goroutine.
 func (s *Server) Start() error {
-	// Remove stale socket
+	// Unix socket
 	os.Remove(s.socketPath)
-
-	ln, err := net.Listen("unix", s.socketPath)
+	unixLn, err := net.Listen("unix", s.socketPath)
 	if err != nil {
-		return fmt.Errorf("listen %s: %w", s.socketPath, err)
+		return fmt.Errorf("listen unix %s: %w", s.socketPath, err)
 	}
-	s.listener = ln
+	s.unixLn = unixLn
 
-	go s.acceptLoop()
+	// TCP
+	tcpLn, err := net.Listen("tcp", s.addr)
+	if err != nil {
+		s.unixLn.Close()
+		os.Remove(s.socketPath)
+		return fmt.Errorf("listen tcp %s: %w", s.addr, err)
+	}
+	s.tcpLn = tcpLn
+	s.Addr = tcpLn.Addr().String()
+
+	go s.acceptLoop(s.unixLn)
+	go s.acceptLoop(s.tcpLn)
 	return nil
 }
 
-// Stop closes the listener and removes the socket file.
+// Stop closes both listeners and removes the socket file.
 func (s *Server) Stop() {
-	if s.listener != nil {
-		s.listener.Close()
+	if s.unixLn != nil {
+		s.unixLn.Close()
+	}
+	if s.tcpLn != nil {
+		s.tcpLn.Close()
 	}
 	os.Remove(s.socketPath)
 }
 
-func (s *Server) acceptLoop() {
+func (s *Server) acceptLoop(ln net.Listener) {
 	for {
-		conn, err := s.listener.Accept()
+		conn, err := ln.Accept()
 		if err != nil {
 			return // listener closed
 		}

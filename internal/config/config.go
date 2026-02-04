@@ -9,6 +9,9 @@ import (
 	"strings"
 )
 
+// DefaultCRTPath is set via -ldflags -X at build time when CRT is available.
+var DefaultCRTPath string
+
 type Config struct {
 	Mode      string
 	Speed     string
@@ -17,9 +20,12 @@ type Config struct {
 	NoEffects bool
 	NoSound   bool
 	Socket    string
+	Addr      string
 	MusicDir  string
 	Music     bool
 	Keys      string
+	NoCRT     bool
+	CRTPath   string
 }
 
 func DefaultSocket() string {
@@ -37,10 +43,13 @@ func Parse() Config {
 	flag.IntVar(&c.Timer, "timer", 0, "Timer seconds per task (0=off)")
 	flag.BoolVar(&c.NoEffects, "no-effects", false, "Disable visual effects")
 	flag.BoolVar(&c.NoSound, "no-sound", false, "Disable bell/sound")
-	flag.StringVar(&c.Socket, "socket", DefaultSocket(), "Socket path")
+	flag.StringVar(&c.Socket, "socket", DefaultSocket(), "Unix socket path")
+	flag.StringVar(&c.Addr, "addr", "127.0.0.1:31337", "TCP listen address")
 	flag.StringVar(&c.MusicDir, "music-dir", "music", "Directory containing music files")
 	flag.BoolVar(&c.Music, "music", false, "Enable background music on startup")
 	flag.StringVar(&c.Keys, "keys", "cua", "Keybinding scheme: cua, vim, emacs")
+	flag.BoolVar(&c.NoCRT, "no-crt", false, "Skip cool-retro-term auto-launch")
+	flag.StringVar(&c.CRTPath, "crt-path", "", "Path to cool-retro-term binary")
 	flag.Parse()
 	return c
 }
