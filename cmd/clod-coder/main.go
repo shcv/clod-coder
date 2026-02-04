@@ -9,16 +9,16 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/shcv/claude-coder/internal/config"
-	"github.com/shcv/claude-coder/internal/game"
-	"github.com/shcv/claude-coder/internal/queue"
-	"github.com/shcv/claude-coder/internal/server"
+	"github.com/shcv/clod-coder/internal/config"
+	"github.com/shcv/clod-coder/internal/game"
+	"github.com/shcv/clod-coder/internal/queue"
+	"github.com/shcv/clod-coder/internal/server"
 )
 
 func main() {
 	cfg := config.Parse()
 
-	if !cfg.NoCRT && os.Getenv("CLAUDE_CODER_IN_CRT") != "1" {
+	if !cfg.NoCRT && os.Getenv("CLOD_CODER_IN_CRT") != "1" {
 		if crt := findCRT(cfg); crt != "" {
 			launchInCRT(crt)
 		}
@@ -64,7 +64,7 @@ func main() {
 	)
 	m.SetProgram(prog)
 
-	fmt.Fprintf(os.Stderr, "claude-coder listening on %s and %s\n", cfg.Socket, srv.Addr)
+	fmt.Fprintf(os.Stderr, "clod-coder listening on %s and %s\n", cfg.Socket, srv.Addr)
 
 	if _, err := prog.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -119,10 +119,10 @@ func launchInCRT(crt string) {
 		return
 	}
 
-	// Build args: cool-retro-term -e /path/to/claude-coder -no-crt [original flags...]
+	// Build args: cool-retro-term -e /path/to/clod-coder -no-crt [original flags...]
 	args := []string{crt, "-e", self, "-no-crt"}
 	args = append(args, os.Args[1:]...)
 
-	os.Setenv("CLAUDE_CODER_IN_CRT", "1")
+	os.Setenv("CLOD_CODER_IN_CRT", "1")
 	syscall.Exec(crt, args, os.Environ())
 }

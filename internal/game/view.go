@@ -8,7 +8,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/shcv/claude-coder/internal/modes"
+	"github.com/shcv/clod-coder/internal/modes"
 )
 
 var (

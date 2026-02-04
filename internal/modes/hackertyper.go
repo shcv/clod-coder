@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/shcv/claude-coder/internal/config"
+	"github.com/shcv/clod-coder/internal/config"
 )
 
 // Leet advances a configurable number of characters per keypress.

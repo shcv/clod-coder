@@ -140,7 +140,7 @@ func SchemeFor(km KeyMap) string {
 }
 
 // WithOverrides returns a copy of km with overrides from the JSON file at
-// ~/.config/claude-coder/keys.json merged in. Missing file is not an error.
+// ~/.config/clod-coder/keys.json merged in. Missing file is not an error.
 //
 // The JSON format is:
 //
@@ -154,7 +154,7 @@ func (km KeyMap) WithOverrides() KeyMap {
 		return km
 	}
 
-	path := filepath.Join(home, ".config", "claude-coder", "keys.json")
+	path := filepath.Join(home, ".config", "clod-coder", "keys.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return km

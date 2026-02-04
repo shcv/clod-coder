@@ -1,9 +1,9 @@
-#+TITLE: claude-coder
+#+TITLE: clod-coder
 #+DESCRIPTION: A hacking minigame for Claude Code
 
 * Overview
 
-claude-coder is a hackertyper-style TUI game that hooks into [[https://claude.ai/claude-code][Claude Code]].
+clod-coder is a hackertyper-style TUI game that hooks into [[https://claude.ai/claude-code][Claude Code]].
 When Claude uses tools (Bash, Write, Edit), the tool content appears in the game
 as text you have to "type out" before Claude can continue.
 
@@ -11,7 +11,7 @@ Designed to run in [[https://github.com/Swordfish90/cool-retro-term][cool-retro-
 
 * How It Works
 
-1. The game listens on a Unix socket (~$XDG_RUNTIME_DIR/claude-coder.sock~)
+1. The game listens on a Unix socket (~$XDG_RUNTIME_DIR/clod-coder.sock~)
 2. A Claude Code hook script intercepts tool calls and sends them to the socket
 3. The game presents the tool content as a typing challenge
 4. The hook blocks until you complete the task, then Claude continues
@@ -28,7 +28,7 @@ If the game isn't running, hooks pass through silently --- Claude works normally
 
 #+begin_src sh
 # Game only
-go build -o claude-coder ./cmd/claude-coder/
+go build -o clod-coder ./cmd/clod-coder/
 
 # Or use the build script (also builds cool-retro-term)
 ./build.sh              # build everything
@@ -44,7 +44,7 @@ go build -o claude-coder ./cmd/claude-coder/
 
 * Setup
 
-On first launch, claude-coder shows an onboarding screen that checks prerequisites
+On first launch, clod-coder shows an onboarding screen that checks prerequisites
 and can install the Claude Code hook automatically.
 
 Or install manually:
@@ -60,10 +60,10 @@ Bash, Write, and Edit tool calls.
 
 #+begin_src sh
 # Start the game
-./claude-coder
+./clod-coder
 
 # With options
-./claude-coder -mode predictive -speed 1l -keys vim -music
+./clod-coder -mode predictive -speed 1l -keys vim -music
 #+end_src
 
 In another terminal, run Claude Code as normal. Tool calls will appear in the game.
@@ -130,7 +130,7 @@ Standard keybindings. Arrow keys for navigation, Esc to cancel, Enter to confirm
 
 ** Custom Overrides
 
-Create =~/.config/claude-coder/keys.json= to override individual bindings
+Create =~/.config/clod-coder/keys.json= to override individual bindings
 on top of any preset:
 
 #+begin_src json
@@ -158,7 +158,7 @@ Claude Code ──hook──> Unix Socket Server ──> Task Queue ──> Game
 
 | Package           | Purpose                                |
 |-------------------+----------------------------------------|
-| =cmd/claude-coder= | Entry point                            |
+| =cmd/clod-coder= | Entry point                            |
 | =internal/game=    | Bubbletea model, views, key handling   |
 | =internal/modes=   | Typing mode implementations            |
 | =internal/effects= | Matrix rain, timer, audio, visualizer  |

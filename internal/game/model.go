@@ -6,12 +6,12 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/shcv/claude-coder/internal/config"
-	"github.com/shcv/claude-coder/internal/effects"
-	"github.com/shcv/claude-coder/internal/keys"
-	"github.com/shcv/claude-coder/internal/modes"
-	"github.com/shcv/claude-coder/internal/queue"
-	"github.com/shcv/claude-coder/internal/server"
+	"github.com/shcv/clod-coder/internal/config"
+	"github.com/shcv/clod-coder/internal/effects"
+	"github.com/shcv/clod-coder/internal/keys"
+	"github.com/shcv/clod-coder/internal/modes"
+	"github.com/shcv/clod-coder/internal/queue"
+	"github.com/shcv/clod-coder/internal/server"
 )
 
 // Model is the top-level Bubbletea model for the game.

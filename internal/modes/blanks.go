@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/shcv/claude-coder/internal/config"
+	"github.com/shcv/clod-coder/internal/config"
 )
 
 // Blanks hides a percentage of characters/words. Player must type blanked positions correctly.

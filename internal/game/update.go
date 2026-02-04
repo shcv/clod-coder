@@ -8,9 +8,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/shcv/claude-coder/internal/effects"
-	"github.com/shcv/claude-coder/internal/keys"
-	"github.com/shcv/claude-coder/internal/modes"
+	"github.com/shcv/clod-coder/internal/effects"
+	"github.com/shcv/clod-coder/internal/keys"
+	"github.com/shcv/clod-coder/internal/modes"
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {

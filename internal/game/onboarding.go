@@ -7,8 +7,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/shcv/claude-coder/internal/config"
-	"github.com/shcv/claude-coder/internal/keys"
+	"github.com/shcv/clod-coder/internal/config"
+	"github.com/shcv/clod-coder/internal/keys"
 )
 
 var (
@@ -53,7 +53,7 @@ func (m Model) updateOnboarding(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "i":
 		hookPath := config.FindHookBinary()
 		if hookPath == "" {
-			m.onboardingMsg = "Hook binary not found (claude-coder-hook)"
+			m.onboardingMsg = "Hook binary not found (clod-coder-hook)"
 			return m, nil
 		}
 		return m, func() tea.Msg {
@@ -72,7 +72,7 @@ func (m Model) updateOnboarding(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m Model) viewOnboarding() string {
 	var b strings.Builder
 
-	b.WriteString(onboardingTitleStyle.Render("claude-coder setup"))
+	b.WriteString(onboardingTitleStyle.Render("clod-coder setup"))
 	b.WriteString("\n\n")
 
 	checks := []struct {
@@ -80,7 +80,7 @@ func (m Model) viewOnboarding() string {
 		name string
 	}{
 		{m.setupStatus.SocketDirExists, "Socket directory exists"},
-		{m.setupStatus.HookBinaryFound, "Hook binary found (claude-coder-hook)"},
+		{m.setupStatus.HookBinaryFound, "Hook binary found (clod-coder-hook)"},
 		{m.setupStatus.HookInstalled, "Claude Code hook installed"},
 	}
 

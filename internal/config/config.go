@@ -30,9 +30,9 @@ type Config struct {
 
 func DefaultSocket() string {
 	if dir := os.Getenv("XDG_RUNTIME_DIR"); dir != "" {
-		return filepath.Join(dir, "claude-coder.sock")
+		return filepath.Join(dir, "clod-coder.sock")
 	}
-	return fmt.Sprintf("/tmp/claude-coder-%s.sock", os.Getenv("USER"))
+	return fmt.Sprintf("/tmp/clod-coder-%s.sock", os.Getenv("USER"))
 }
 
 func Parse() Config {

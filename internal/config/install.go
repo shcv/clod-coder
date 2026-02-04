@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 )
 
-// InstallHook installs the claude-coder hook into ~/.claude/settings.json.
-// hookBinaryPath is the absolute path to the claude-coder-hook binary.
+// InstallHook installs the clod-coder hook into ~/.claude/settings.json.
+// hookBinaryPath is the absolute path to the clod-coder-hook binary.
 func InstallHook(hookBinaryPath string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -43,7 +43,7 @@ func InstallHook(hookBinaryPath string) error {
 		preToolUse = []interface{}{}
 	}
 
-	// Remove any existing claude-coder hooks
+	// Remove any existing clod-coder hooks
 	var filtered []interface{}
 	for _, entry := range preToolUse {
 		entryMap, ok := entry.(map[string]interface{})
@@ -63,7 +63,7 @@ func InstallHook(hookBinaryPath string) error {
 				continue
 			}
 			cmd, _ := hMap["command"].(string)
-			if containsStr(cmd, "claude-coder") {
+			if containsStr(cmd, "clod-coder") {
 				isCCHook = true
 				break
 			}
@@ -102,7 +102,7 @@ func InstallHook(hookBinaryPath string) error {
 	return nil
 }
 
-// UninstallHook removes claude-coder hooks from ~/.claude/settings.json.
+// UninstallHook removes clod-coder hooks from ~/.claude/settings.json.
 func UninstallHook() error {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -150,7 +150,7 @@ func UninstallHook() error {
 				continue
 			}
 			cmd, _ := hMap["command"].(string)
-			if containsStr(cmd, "claude-coder") {
+			if containsStr(cmd, "clod-coder") {
 				isCCHook = true
 				break
 			}
@@ -171,25 +171,25 @@ func UninstallHook() error {
 	return os.WriteFile(settingsPath, append(out, '\n'), 0644)
 }
 
-// FindHookBinary finds the claude-coder-hook binary.
+// FindHookBinary finds the clod-coder-hook binary.
 // It checks next to the running binary, then in PATH.
 func FindHookBinary() string {
 	// Next to the main binary
 	if exe, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(exe), "claude-coder-hook")
+		p := filepath.Join(filepath.Dir(exe), "clod-coder-hook")
 		if fileExists(p) {
 			return p
 		}
 	}
 
 	// In PATH
-	if p, err := exec.LookPath("claude-coder-hook"); err == nil {
+	if p, err := exec.LookPath("clod-coder-hook"); err == nil {
 		return p
 	}
 
 	// Next to cwd (dev builds)
 	if cwd, err := os.Getwd(); err == nil {
-		p := filepath.Join(cwd, "claude-coder-hook")
+		p := filepath.Join(cwd, "clod-coder-hook")
 		if fileExists(p) {
 			abs, _ := filepath.Abs(p)
 			return abs

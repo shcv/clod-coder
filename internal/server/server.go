@@ -7,7 +7,7 @@ import (
 	"net"
 	"os"
 
-	"github.com/shcv/claude-coder/internal/queue"
+	"github.com/shcv/clod-coder/internal/queue"
 )
 
 // incomingTask is the JSON structure sent by the hook.

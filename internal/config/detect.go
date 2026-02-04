@@ -19,7 +19,7 @@ func (s SetupStatus) AllGood() bool {
 	return s.SocketDirExists && s.HookInstalled && s.HookBinaryFound
 }
 
-// DetectSetup checks all prerequisites for claude-coder.
+// DetectSetup checks all prerequisites for clod-coder.
 func DetectSetup(socketPath string) SetupStatus {
 	s := SetupStatus{}
 
@@ -40,7 +40,7 @@ func dirExists(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// hookInstalled checks if a claude-coder hook entry exists in any Claude settings file.
+// hookInstalled checks if a clod-coder hook entry exists in any Claude settings file.
 func hookInstalled() bool {
 	// Check user-level settings
 	home, err := os.UserHomeDir()
@@ -66,7 +66,7 @@ func hookInstalled() bool {
 	return false
 }
 
-// checkSettingsFile checks a single settings JSON file for a claude-coder hook.
+// checkSettingsFile checks a single settings JSON file for a clod-coder hook.
 func checkSettingsFile(path string) bool {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -103,7 +103,7 @@ func checkSettingsFile(path string) bool {
 				continue
 			}
 			cmd, ok := hMap["command"].(string)
-			if ok && strings.Contains(cmd, "claude-coder") {
+			if ok && strings.Contains(cmd, "clod-coder") {
 				return true
 			}
 		}

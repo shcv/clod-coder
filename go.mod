@@ -1,4 +1,4 @@
-module github.com/shcv/claude-coder
+module github.com/shcv/clod-coder
 
 go 1.24.2
 

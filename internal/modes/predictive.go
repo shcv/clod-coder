@@ -7,7 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/shcv/claude-coder/internal/config"
+	"github.com/shcv/clod-coder/internal/config"
 )
 
 // Predictive requires typing the correct character, with a preview window ahead.

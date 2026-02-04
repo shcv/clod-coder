@@ -96,11 +96,11 @@ func main() {
 }
 
 // connect tries to reach the game server in priority order:
-// 1. CLAUDE_CODER_ADDR env var (host:port or socket path)
-// 2. Unix socket at $XDG_RUNTIME_DIR/claude-coder.sock
+// 1. CLOD_CODER_ADDR env var (host:port or socket path)
+// 2. Unix socket at $XDG_RUNTIME_DIR/clod-coder.sock
 // 3. TCP 127.0.0.1:31337
 func connect() (net.Conn, error) {
-	if addr := os.Getenv("CLAUDE_CODER_ADDR"); addr != "" {
+	if addr := os.Getenv("CLOD_CODER_ADDR"); addr != "" {
 		return dial(addr)
 	}
 
@@ -126,7 +126,7 @@ func dial(addr string) (net.Conn, error) {
 
 func defaultSocket() string {
 	if dir := os.Getenv("XDG_RUNTIME_DIR"); dir != "" {
-		return filepath.Join(dir, "claude-coder.sock")
+		return filepath.Join(dir, "clod-coder.sock")
 	}
-	return fmt.Sprintf("/tmp/claude-coder-%s.sock", os.Getenv("USER"))
+	return fmt.Sprintf("/tmp/clod-coder-%s.sock", os.Getenv("USER"))
 }
