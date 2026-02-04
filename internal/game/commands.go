@@ -14,6 +14,11 @@ type TaskReceivedMsg struct{}
 // TaskCompletedMsg signals that the player finished the current task.
 type TaskCompletedMsg struct{}
 
+// SwitchProfileMsg requests a CRT profile switch (re-launches the game).
+type SwitchProfileMsg struct {
+	Profile string
+}
+
 // AnimTickMsg drives visual effect animations.
 type AnimTickMsg time.Time
 

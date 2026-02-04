@@ -4,12 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 )
 
 // InstallHook installs the clod-coder hook into ~/.claude/settings.json.
-// hookBinaryPath is the absolute path to the clod-coder-hook binary.
+// hookBinaryPath is the absolute path to the clod-coder binary (used as "path hook").
 func InstallHook(hookBinaryPath string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -73,13 +72,14 @@ func InstallHook(hookBinaryPath string) error {
 		}
 	}
 
-	// Build our hook entry
+	// Build our hook entry — use "path hook" subcommand form
+	hookCmd := fmt.Sprintf("%s hook", hookBinaryPath)
 	hookEntry := map[string]interface{}{
 		"matcher": "Bash|Write|Edit",
 		"hooks": []interface{}{
 			map[string]interface{}{
 				"type":    "command",
-				"command": hookBinaryPath,
+				"command": hookCmd,
 				"timeout": 600,
 			},
 		},
@@ -171,37 +171,19 @@ func UninstallHook() error {
 	return os.WriteFile(settingsPath, append(out, '\n'), 0644)
 }
 
-// FindHookBinary finds the clod-coder-hook binary.
-// It checks next to the running binary, then in PATH.
+// FindHookBinary returns the path to the current binary.
+// The hook is built into the main binary as a subcommand ("clod-coder hook"),
+// so we always return our own executable path.
 func FindHookBinary() string {
-	// Next to the main binary
-	if exe, err := os.Executable(); err == nil {
-		p := filepath.Join(filepath.Dir(exe), "clod-coder-hook")
-		if fileExists(p) {
-			return p
-		}
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
 	}
-
-	// In PATH
-	if p, err := exec.LookPath("clod-coder-hook"); err == nil {
-		return p
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil {
+		return ""
 	}
-
-	// Next to cwd (dev builds)
-	if cwd, err := os.Getwd(); err == nil {
-		p := filepath.Join(cwd, "clod-coder-hook")
-		if fileExists(p) {
-			abs, _ := filepath.Abs(p)
-			return abs
-		}
-	}
-
-	return ""
-}
-
-func fileExists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
+	return exe
 }
 
 func containsStr(s, substr string) bool {

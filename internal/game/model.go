@@ -50,14 +50,28 @@ type Model struct {
 	errors     int
 	tasksTotal int
 
-	// Onboarding
-	onboarding    bool
-	setupStatus   config.SetupStatus
-	onboardingMsg string
+	// Onboarding wizard
+	onboarding       bool
+	onboardingStep   int // 0-5
+	onboardingCursor int // selection within current step
+	setupStatus      config.SetupStatus
+	onboardingMsg    string
+
+	// Onboarding extras toggles (step 3)
+	obMatrixRain bool
+	obMusic      bool
+	obSound      bool
 
 	// Config view
-	configView   bool
-	configCursor int
+	configView      bool
+	configCursor    int
+	originalProfile string
+
+	// Audio settings sub-page
+	audioView      bool
+	audioCursor    int
+	audioDevices   []string
+	audioDeviceIdx int
 
 	// Keybindings
 	keyMap keys.KeyMap
@@ -69,8 +83,9 @@ type Model struct {
 	filterSkipPath []string         // path substrings to auto-skip
 
 	// Server
-	server  *server.Server
-	program *tea.Program
+	server      *server.Server
+	program     *tea.Program
+	RelaunchFn  func(profile string, cfg config.Config)
 }
 
 // New creates a new game model.
@@ -92,6 +107,8 @@ func New(cfg config.Config, q *queue.Queue, srv *server.Server, status config.Se
 
 	km := keys.ForScheme(cfg.Keys).WithOverrides()
 
+	needsOnboarding := !config.SetupDone() || !status.AllGood()
+
 	m := Model{
 		cfg:          cfg,
 		mode:         mode,
@@ -101,18 +118,28 @@ func New(cfg config.Config, q *queue.Queue, srv *server.Server, status config.Se
 		audio:        effects.NewAudioPlayer(cfg.MusicDir),
 		visualizer:   effects.NewAudioVisualizer(32),
 		server:       srv,
-		onboarding:   !status.AllGood(),
+		onboarding:   needsOnboarding,
 		setupStatus:  status,
-		keyMap:       km,
-		filterTools:  map[string]bool{"Bash": true, "Write": true, "Edit": true},
+		keyMap:          km,
+		originalProfile: cfg.Profile,
+		filterTools:     map[string]bool{"Bash": true, "Write": true, "Edit": true},
+		// Wizard defaults
+		obMatrixRain: !cfg.NoEffects,
+		obMusic:      cfg.Music,
+		obSound:      !cfg.NoSound,
 	}
 
 	if cfg.Timer > 0 {
 		m.timer = effects.NewTimer(cfg.Timer)
 	}
 
-	// Auto-start music if requested
-	if cfg.Music {
+	m.audio.SetVolume(cfg.Volume)
+	if cfg.AudioDevice != "" {
+		m.audio.SetDevice(cfg.AudioDevice)
+	}
+
+	// Auto-start music only when not entering wizard
+	if cfg.Music && !needsOnboarding {
 		m.audio.Play()
 	}
 
@@ -122,6 +149,17 @@ func New(cfg config.Config, q *queue.Queue, srv *server.Server, status config.Se
 // SetProgram stores a reference to the tea.Program for external message injection.
 func (m *Model) SetProgram(p *tea.Program) {
 	m.program = p
+}
+
+// Cfg returns the current config with live audio state synced.
+func (m Model) Cfg() config.Config {
+	c := m.cfg
+	c.Music = m.audio.IsPlaying()
+	c.Volume = m.audio.Volume()
+	c.AudioDevice = m.audio.Device()
+	c.Mode = m.mode.Name()
+	c.Speed = m.mode.Spec()
+	return c
 }
 
 // Init starts the game.

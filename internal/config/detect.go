@@ -9,9 +9,9 @@ import (
 
 // SetupStatus holds the result of checking prerequisites.
 type SetupStatus struct {
-	SocketDirExists  bool
-	HookInstalled    bool
-	HookBinaryFound  bool
+	SocketDirExists bool
+	HookInstalled   bool
+	HookBinaryFound bool
 }
 
 // AllGood returns true if all checks pass.
@@ -29,10 +29,33 @@ func DetectSetup(socketPath string) SetupStatus {
 	// Check if hook is installed in any settings file
 	s.HookInstalled = hookInstalled()
 
-	// Check for hook binary
+	// Hook binary is always available (built into the main binary)
 	s.HookBinaryFound = FindHookBinary() != ""
 
 	return s
+}
+
+// SetupDone returns true if the setup wizard has been completed previously.
+func SetupDone() bool {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(home, ".config", "clod-coder", "setup-done"))
+	return err == nil
+}
+
+// MarkSetupDone writes a marker file so the wizard won't show again.
+func MarkSetupDone() error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(home, ".config", "clod-coder")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "setup-done"), []byte("done\n"), 0644)
 }
 
 func dirExists(path string) bool {

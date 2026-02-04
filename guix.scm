@@ -19,14 +19,11 @@
     #:install-source? #f
     #:phases
     #~(modify-phases %standard-phases
-        (add-after 'install 'install-hook
+        (add-after 'install 'install-hook-symlink
           (lambda* (#:key outputs #:allow-other-keys)
-            (let* ((out (assoc-ref outputs "out"))
-                   (bin (string-append out "/bin"))
-                   (src "src/github.com/shcv/clod-coder"))
-              (invoke "go" "build"
-                      "-o" (string-append bin "/clod-coder-hook")
-                      (string-append src "/cmd/clod-coder-hook"))))))))
+            (let ((bin (string-append (assoc-ref outputs "out") "/bin")))
+              (symlink "clod-coder"
+                       (string-append bin "/clod-coder-hook"))))))))
   (home-page "https://github.com/shcv/clod-coder")
   (synopsis "Hacking minigame that integrates with Claude Code")
   (description
